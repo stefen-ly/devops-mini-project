@@ -1,0 +1,99 @@
+
+---
+- name: Setup Smart Zsh on all servers
+  hosts: servers
+  become: true
+
+  tasks:
+    # install package
+    - name: Install Zsh and plugins
+      ansible.builtin.apt:
+        name:
+          - zsh
+          - git
+          - curl
+          - wget
+          - unzip
+          - tree
+          - fzf
+          - zsh-autosuggestions
+          - zsh-syntax-highlighting
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    # config zsh
+    - name: Configure Smart Zsh
+      ansible.builtin.blockinfile:
+        path: /home/ubuntu/.zshrc
+        create: true
+        backup: true
+        owner: ubuntu
+        group: ubuntu
+        mode: "0644"
+        marker: "# {mark} ANSIBLE MANAGED ZSH"
+        validate: "/usr/bin/zsh -n %s"
+        block: |
+          # Terminal prompt
+          autoload -Uz colors
+          colors
+          PROMPT='%F{green}%n@%m%f %F{blue}%~%f %# '
+
+          # Auto-completion
+          autoload -Uz compinit
+          compinit
+
+          bindkey -e
+
+          # Command history
+          HISTFILE="$HOME/.zsh_history"
+          HISTSIZE=50000
+          SAVEHIST=50000
+
+          setopt SHARE_HISTORY
+          setopt HIST_IGNORE_ALL_DUPS
+          setopt HIST_IGNORE_SPACE
+          setopt HIST_REDUCE_BLANKS
+
+          # FZF - Ctrl + R
+          export FZF_DEFAULT_OPTS="--height=40% --layout=reverse --border"
+
+          if [[ -r /usr/share/doc/fzf/examples/key-bindings.zsh ]]; then
+              source /usr/share/doc/fzf/examples/key-bindings.zsh
+          elif fzf --zsh >/dev/null 2>&1; then
+              source <(fzf --zsh)
+          fi
+
+          # Command autosuggestions
+          ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE="fg=8"
+          ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+
+          source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+
+          # Useful aliases
+          alias ll='ls -lah'
+          alias la='ls -A'
+          alias cls='clear'
+          alias ..='cd ..'
+          alias ...='cd ../..'
+          alias h='history'
+
+          # Syntax highlighting - load last
+          source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+    # apply defualt shell
+    - name: Set Zsh as default shell
+      ansible.builtin.user:
+        name: ubuntu
+        shell: /usr/bin/zsh
+
+    # install verification
+    - name: Verify Zsh version
+      ansible.builtin.command: zsh --version
+      register: zsh_version
+      changed_when: false
+
+    - name: Display installation result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} - {{ zsh_version.stdout }}"
+

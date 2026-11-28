@@ -1,0 +1,16 @@
+[jenkins]
+jenkins-server ansible_host=JENKINS_PUBLIC_IP
+
+[sonarqube]
+sonarqube-worker ansible_host=SONARQUBE_PUBLIC_IP
+
+[nexus]
+nexus-worker ansible_host=NEXUS_PUBLIC_IP
+
+[workers:children]
+sonarqube
+nexus
+
+[all:vars]
+ansible_user=ubuntu
+ansible_python_interpreter=/usr/bin/python3

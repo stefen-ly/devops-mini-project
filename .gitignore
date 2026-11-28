@@ -1,0 +1,35 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+
+# Ansible
+/ansible/inventory.ini
+/ansible/inventory/bootstrap.ini
+/ansible-backup-*/
+*.retry
+.vault_pass
+vault.yml
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.ssh/
+gcp-mini-project
+gcp-ansible-controller
+ansible-controller
+*credentials*.json
+
+# Traefik
+acme.json
+
+# OS and IDE
+.DS_Store
+.vscode/
+.idea/

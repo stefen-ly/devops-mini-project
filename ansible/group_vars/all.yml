@@ -1,0 +1,7 @@
+---
+project_name: devops-mini-project
+domain_name: kokoly.site
+
+jenkins_port: 8080
+sonarqube_port: 9000
+nexus_port: 8081

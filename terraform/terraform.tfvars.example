@@ -1,0 +1,29 @@
+project_id   = "YOUR_GCP_PROJECT_ID"
+region       = "asia-southeast1"
+zone         = "asia-southeast1-b"
+admin_cidr   = "YOUR_PUBLIC_IP/32"
+domain_name  = "example.com"
+machine_type = "e2-standard-2"
+
+instances = {
+  "machine-01" = {
+    role               = "jenkins"
+    private_ip         = "10.10.0.10"
+    disk_size          = 30
+    provisioning_model = "STANDARD"
+  }
+
+  "machine-02" = {
+    role               = "sonarqube"
+    private_ip         = "10.10.0.20"
+    disk_size          = 50
+    provisioning_model = "SPOT"
+  }
+
+  "machine-03" = {
+    role               = "nexus"
+    private_ip         = "10.10.0.30"
+    disk_size          = 50
+    provisioning_model = "SPOT"
+  }
+}
