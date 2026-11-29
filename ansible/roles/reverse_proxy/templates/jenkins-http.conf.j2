@@ -1,0 +1,14 @@
+
+server {
+    listen 80;
+    server_name {{ jenkins_domain }};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root {{ acme_webroot }};
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}

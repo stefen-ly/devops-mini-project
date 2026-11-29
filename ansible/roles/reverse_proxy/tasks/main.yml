@@ -1,3 +1,117 @@
-#SPDX-License-Identifier: MIT-0
+
 ---
-# tasks file for roles/reverse_proxy
+
+- name: Install nginx and certbot
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - certbot
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create webroot directory
+  ansible.builtin.file:
+    path: "{{ acme_webroot }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Remove default nginx website
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: reload nginx
+
+- name: Deploy Jenkins HTTP config
+  ansible.builtin.template:
+    src: jenkins-http.conf.j2
+    dest: /etc/nginx/conf.d/jenkins-http.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload nginx
+
+- name: Enable and start nginx
+  ansible.builtin.systemd:
+    name: nginx
+    state: started
+    enabled: true
+
+- name: Apply HTTP config
+  ansible.builtin.meta: flush_handlers
+
+- name: Check exist Jenkins certificate
+  ansible.builtin.stat:
+    path: "/etc/letsencrypt/live/{{ jenkins_domain }}/fullchain.pem"
+    follow: true
+  register: jenkins_certificate
+
+- name: Validate email
+  ansible.builtin.assert:
+    that:
+      - letsencrypt_email | default('') | length > 0
+    fail_msg: "Provide letsencrypt_email using an extra variable."
+  when: not jenkins_certificate.stat.exists
+
+- name: Obtain Let's Encrypt certificate
+  ansible.builtin.command:
+    argv:
+      - certbot
+      - certonly
+      - --webroot
+      - --webroot-path
+      - "{{ acme_webroot }}"
+      - --cert-name
+      - "{{ jenkins_domain }}"
+      - --domain
+      - "{{ jenkins_domain }}"
+      - --email
+      - "{{ letsencrypt_email }}"
+      - --agree-tos
+      - --non-interactive
+    creates: "/etc/letsencrypt/live/{{ jenkins_domain }}/fullchain.pem"
+  when: not jenkins_certificate.stat.exists
+
+- name: Deploy Jenkins HTTPS configuration
+  ansible.builtin.template:
+    src: jenkins-https.conf.j2
+    dest: /etc/nginx/conf.d/jenkins-https.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: reload nginx
+
+- name: Create certificate renewal hook directory
+  ansible.builtin.file:
+    path: /etc/letsencrypt/renewal-hooks/deploy
+    state: directory
+    mode: "0755"
+
+- name: Configure Nginx reload after certificate renewal
+  ansible.builtin.copy:
+    dest: /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+    content: |
+      #!/bin/sh
+      set -e
+      /usr/sbin/nginx -t
+      /usr/bin/systemctl reload nginx
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Enable automatic certificate renewal
+  ansible.builtin.systemd:
+    name: certbot.timer
+    state: started
+    enabled: true
+
+- name: Apply HTTPS configuration
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for HTTPS port
+  ansible.builtin.wait_for:
+    host: 127.0.0.1
+    port: 443
+    timeout: 30

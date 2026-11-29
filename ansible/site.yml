@@ -1,26 +1,7 @@
 ---
-- name: Prepare all servers
-  hosts: all
-  become: true
-  roles:
-    - common
-    - docker
-
-- name: Configure Jenkins
-  hosts: jenkins
-  become: true
-  roles:
-    - jenkins
-    - reverse_proxy
-
-- name: Configure SonarQube
-  hosts: sonarqube
-  become: true
-  roles:
-    - sonarqube
-
-- name: Configure Nexus
-  hosts: nexus
-  become: true
-  roles:
-    - nexus
+# master playbooks
+- import_playbook: playbooks/common.yml
+- import_playbook: playbooks/docker.yml
+- import_playbook: playbooks/jenkins.yml
+- import_playbook: playbooks/sonarqube.yml
+- import_playbook: playbooks/nexus.yml

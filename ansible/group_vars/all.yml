@@ -1,7 +1,22 @@
 ---
-project_name: devops-mini-project
 domain_name: kokoly.site
 
+# Jenkins
 jenkins_port: 8080
+jenkins_domain: "jenkins.{{ domain_name }}"
+acme_webroot: /var/www/letsencrypt
+
+# SonarQube
 sonarqube_port: 9000
+sonarqube_dir: /opt/sonarqube
+sonarqube_image: sonarqube:community
+sonarqube_db_image: postgres:17
+sonarqube_db_name: sonar
+sonarqube_db_user: sonar
+sonarqube_bind_ip: "10.10.0.20"
+
+# Nexus
 nexus_port: 8081
+nexus_dir: /opt/nexus
+nexus_image: sonatype/nexus3:3.98.3-ubi
+nexus_bind_ip: "10.10.0.30"
