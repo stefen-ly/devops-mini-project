@@ -104,3 +104,5 @@ https:
 test-http:
     curl -I --max-time 15 http://sonarqube.kokoly.site
     curl -I --max-time 15 http://nexus.kokoly.site
+
+import 'project-ii.just'

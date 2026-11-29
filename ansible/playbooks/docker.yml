@@ -1,0 +1,9 @@
+---
+- name: Install Docker in all server
+  hosts: all
+  become: true
+
+  roles:
+    - role: docker
+      tags:
+        - docker

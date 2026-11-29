@@ -1,0 +1,106 @@
+
+---
+- name: Validate SonarQube database password
+  ansible.builtin.assert:
+    that:
+      - sonarqube_db_password is defined
+      - sonarqube_db_password | default('') | length >= 32
+    fail_msg: "Provide SonarQube credentials using Ansible Vault."
+  no_log: true
+
+- name: Read current memory map limit
+  ansible.builtin.command:
+    cmd: sysctl -n vm.max_map_count
+  register: sonar_map_count
+  changed_when: false
+
+- name: Read current file descriptor 
+  ansible.builtin.command:
+    cmd: sysctl -n fs.file-max
+  register: sonar_file_max
+  changed_when: false
+
+- name: Configure Elasticsearch memory map limit
+  ansible.posix.sysctl:
+    name: vm.max_map_count
+    value: "{{ [sonar_map_count.stdout | int, 524288] | max }}"
+    sysctl_file: /etc/sysctl.d/99-sonarqube.conf
+    sysctl_set: true
+    state: present
+    reload: true
+
+- name: Configure maximum file descriptors
+  ansible.posix.sysctl:
+    name: fs.file-max
+    value: "{{ [sonar_file_max.stdout | int, 131072] | max }}"
+    sysctl_file: /etc/sysctl.d/99-sonarqube.conf
+    sysctl_set: true
+    state: present
+    reload: true
+
+- name: Create SonarQube deployment directory
+  ansible.builtin.file:
+    path: "{{ sonarqube_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Deploy SonarQube environment file
+  ansible.builtin.template:
+    src: sonarqube.env.j2
+    dest: "{{ sonarqube_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Deploy SonarQube Docker Compose configuration
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ sonarqube_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Validate Docker Compose configuration
+  ansible.builtin.command:
+    cmd: docker compose config --quiet
+    chdir: "{{ sonarqube_dir }}"
+  changed_when: false
+
+- name: Gather installed service information
+  ansible.builtin.service_facts:
+
+- name: Stop and disable temporary Nginx service
+  ansible.builtin.systemd:
+    name: nginx
+    state: stopped
+    enabled: false
+  when: "'nginx.service' in ansible_facts.services"
+
+- name: Remove temporary Nginx test configuration
+  ansible.builtin.file:
+    path: /etc/nginx/conf.d/lb-test.conf
+    state: absent
+
+- name: Deploy SonarQube and PostgreSQL containers
+  community.docker.docker_compose_v2:
+    project_src: "{{ sonarqube_dir }}"
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 180
+
+- name: Wait for SonarQube application readiness
+  ansible.builtin.uri:
+    url: "http://{{ sonarqube_bind_ip }}:{{ sonarqube_port }}/api/system/status"
+    method: GET
+    return_content: true
+    status_code: 200
+    use_proxy: false
+  register: sonar_status
+  until: (sonar_status.json.status | default('')) == 'UP'
+  retries: 60
+  delay: 10
+  changed_when: false

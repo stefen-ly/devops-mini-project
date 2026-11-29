@@ -1,0 +1,61 @@
+
+---
+- name: Create nexus deploy directory
+  ansible.builtin.file:
+    path: "{{ nexus_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy nexus docker compose config
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ nexus_dir }}/compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Validate nexus docker compose config
+  ansible.builtin.command:
+    cmd: docker compose config --quiet
+    chdir: "{{ nexus_dir }}"
+  changed_when: false
+
+- name: installed service info
+  ansible.builtin.service_facts:
+
+- name: Stop and disable temporary nginx service
+  ansible.builtin.systemd:
+    name: nginx
+    state: stopped
+    enabled: false
+  when: "'nginx.service' in ansible_facts.services"
+
+- name: Remove temporary Nginx test config
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/nginx/conf.d/lb-test.conf
+    - /etc/nginx/conf.d/distribution-test.conf
+
+- name: Deploy nexus Repo container
+  community.docker.docker_compose_v2:
+    project_src: "{{ nexus_dir }}"
+    state: present
+    pull: missing
+    wait: true
+    wait_timeout: 180
+
+- name: Wait nexus application readiness
+  ansible.builtin.uri:
+    url: "http://{{ nexus_bind_ip }}:{{ nexus_port }}/service/rest/v1/status"
+    method: GET
+    status_code: 200
+    use_proxy: false
+  register: nexus_status
+  until: (nexus_status.status | default(-1)) == 200
+  retries: 60
+  delay: 10
+  changed_when: false

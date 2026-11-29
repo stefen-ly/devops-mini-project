@@ -1,0 +1,9 @@
+---
+- name: Config Nexus Repo server
+  hosts: nexus
+  become: true
+
+  roles:
+    - role: nexus
+      tags:
+        - nexus

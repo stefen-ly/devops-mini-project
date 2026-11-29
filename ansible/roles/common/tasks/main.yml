@@ -1,0 +1,23 @@
+---
+- name: Update apt package cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install package
+  ansible.builtin.apt:
+    name:
+      - curl
+      - wget
+      - git
+      - unzip
+      - tree
+      - ca-certificates
+      - gnupg
+      - python3
+    state: present
+
+- name: Set server timezone
+  ansible.builtin.command:
+    cmd: timedatectl set-timezone Asia/Phnom_Penh
+  when: ansible_facts['date_time']['tz'] not in ['+07', 'ICT']

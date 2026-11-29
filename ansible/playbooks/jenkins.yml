@@ -1,0 +1,13 @@
+---
+- name: Config Jenkin server
+  hosts: jenkins
+  become: true
+
+  roles:
+    - role: jenkins
+      tags:
+        - jenkins
+
+    - role: reverse_proxy
+      tags:
+        - reverse_proxy
