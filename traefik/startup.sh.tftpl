@@ -1,0 +1,20 @@
+#!/bin/bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update
+apt-get install -y docker.io docker-compose-v2
+
+systemctl enable --now docker
+
+mkdir -p /opt/traefik
+cd /opt/traefik
+
+echo '${static_config}' | base64 -d > traefik.yml
+echo '${dynamic_config}' | base64 -d > dynamic.yml
+echo '${compose_config}' | base64 -d > compose.yml
+
+docker compose config --quiet
+docker compose pull
+docker compose up -d --wait --wait-timeout 120

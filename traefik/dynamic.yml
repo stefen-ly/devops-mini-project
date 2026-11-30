@@ -1,0 +1,16 @@
+http:
+  routers:
+    sonarqube:
+      rule: "Host(`sonarqube.kokoly.site`)"
+      service: applications
+
+    nexus:
+      rule: "Host(`nexus.kokoly.site`)"
+      service: applications
+
+  services:
+    applications:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://10.10.0.2:80"
